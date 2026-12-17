@@ -242,6 +242,43 @@
     // Google Sheet (Apps Script) that stores the waitlist emails
     const WAITLIST_URL = "https://script.google.com/macros/s/AKfycbw1b0BxVjzrNTjtV2Rk5P6Olhe7uOdKnET0CMPj-_96BIP35PoCDg4ZZJeA0meUOG5K/exec";
 
+    // Sends the email to the Google Sheet with a classic hidden form,
+    // which works in every browser.
+    function sendToSheet(email, source) {
+      return new Promise(function (resolve) {
+        const name = "sheet_" + Date.now();
+        const frame = document.createElement("iframe");
+        frame.name = name;
+        frame.style.display = "none";
+        document.body.appendChild(frame);
+
+        const f = document.createElement("form");
+        f.method = "POST";
+        f.action = WAITLIST_URL;
+        f.target = name;
+        f.style.display = "none";
+        [["email", email], ["source", source]].forEach(function (pair) {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = pair[0];
+          input.value = pair[1];
+          f.appendChild(input);
+        });
+        document.body.appendChild(f);
+
+        let done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          setTimeout(function () { f.remove(); frame.remove(); }, 1000);
+          resolve();
+        }
+        frame.addEventListener("load", finish);
+        setTimeout(finish, 4000);
+        f.submit();
+      });
+    }
+
     document.querySelectorAll(".waitlist").forEach(function (form) {
       const msg = form.parentElement.querySelector(".form-msg");
       form.addEventListener("submit", async function (e) {
@@ -261,10 +298,7 @@
         button.textContent = "Sending…";
         try {
           if (WAITLIST_URL) {
-            const data = new URLSearchParams();
-            data.append("email", email);
-            data.append("source", location.pathname === "/qr" ? "qr" : "direct");
-            await fetch(WAITLIST_URL, { method: "POST", mode: "no-cors", body: data });
+            await sendToSheet(email, location.pathname === "/qr" ? "qr" : "direct");
           }
           msg.textContent = "You're on the list! 🌊 We'll be in touch soon.";
           msg.classList.add("ok");
