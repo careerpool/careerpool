@@ -266,6 +266,14 @@
         });
         document.body.appendChild(f);
 
+        // Second way of sending (helps inside Messenger/Instagram browsers).
+        // The Google Sheet ignores the duplicate.
+        try {
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(WAITLIST_URL, new URLSearchParams({ email: email, source: source }));
+          }
+        } catch (e) {}
+
         let done = false;
         function finish() {
           if (done) return;
