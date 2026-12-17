@@ -233,65 +233,19 @@
   <footer>
     <div class="container">
       © 2026 CareerPool · Dive Right In<br>
-      A student project for the course "Creating a New Business". · v4
+      A student project for the course "Creating a New Business". · v5
     </div>
   </footer>
 
   <script>
-    // Google Sheet (Apps Script) that stores the waitlist emails
-    const WAITLIST_URL = "https://script.google.com/macros/s/AKfycbw1b0BxVjzrNTjtV2Rk5P6Olhe7uOdKnET0CMPj-_96BIP35PoCDg4ZZJeA0meUOG5K/exec";
-
-    // Sends the email to the Google Sheet with a classic hidden form,
-    // which works in every browser.
-    function sendToSheet(email, source) {
-      return new Promise(function (resolve) {
-        const name = "sheet_" + Date.now();
-        const frame = document.createElement("iframe");
-        frame.name = name;
-        frame.style.display = "none";
-        document.body.appendChild(frame);
-
-        const f = document.createElement("form");
-        f.method = "POST";
-        f.action = WAITLIST_URL;
-        f.target = name;
-        f.style.display = "none";
-        [["email", email], ["source", source]].forEach(function (pair) {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = pair[0];
-          input.value = pair[1];
-          f.appendChild(input);
-        });
-        document.body.appendChild(f);
-
-        // Second way of sending (helps inside Messenger/Instagram browsers).
-        // The Google Sheet ignores the duplicate.
-        try {
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon(WAITLIST_URL, new URLSearchParams({ email: email, source: source }));
-          }
-        } catch (e) {}
-
-        // Third way: a simple request like loading an image (works everywhere).
-        try {
-          const img = new Image();
-          img.src = WAITLIST_URL + "?email=" + encodeURIComponent(email) +
-                    "&source=" + encodeURIComponent(source) + "&t=" + Date.now();
-          window._waitlistPing = img;
-        } catch (e) {}
-
-        let done = false;
-        function finish() {
-          if (done) return;
-          done = true;
-          setTimeout(function () { f.remove(); frame.remove(); }, 1000);
-          resolve();
-        }
-        frame.addEventListener("load", finish);
-        setTimeout(finish, 4000);
-        f.submit();
+    // Sends the email to our own server (api/subscribe.js), which saves it in the Google Sheet.
+    async function sendToSheet(email, source) {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, source: source })
       });
+      if (!response.ok) throw new Error("Could not save");
     }
 
     document.querySelectorAll(".waitlist").forEach(function (form) {
@@ -311,9 +265,7 @@
         button.disabled = true;
         button.textContent = "Sending…";
         try {
-          if (WAITLIST_URL) {
-            await sendToSheet(email, location.pathname === "/qr" ? "qr" : "direct");
-          }
+          await sendToSheet(email, location.pathname === "/qr" ? "qr" : "direct");
           msg.textContent = "You're on the list! 🌊 We'll be in touch soon.";
           msg.classList.add("ok");
           form.reset();
