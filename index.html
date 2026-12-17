@@ -222,7 +222,6 @@
         <p>Join the waiting list and be the first to know when CareerPool opens.</p>
         <form class="waitlist" novalidate>
           <input type="email" name="email" placeholder="Your email address" required aria-label="Email address">
-          <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
           <button class="btn" type="submit">Join the waitlist</button>
         </form>
         <p class="form-note">We'll only email you when CareerPool launches. No spam.</p>
@@ -234,7 +233,7 @@
   <footer>
     <div class="container">
       © 2026 CareerPool · Dive Right In<br>
-      A student project for the course "Creating a New Business".
+      A student project for the course "Creating a New Business". · v4
     </div>
   </footer>
 
@@ -307,7 +306,6 @@
           msg.classList.add("err");
           return;
         }
-        if (form.website.value) return; // spam bot
 
         const button = form.querySelector("button");
         button.disabled = true;
